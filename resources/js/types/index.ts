@@ -1,0 +1,20 @@
+import type { Auth } from './auth';
+import type { TenantSharedData } from './tenant';
+
+export * from './auth';
+export * from './navigation';
+export * from './onboarding';
+export * from './tenant';
+export * from './ui';
+
+export type SharedData = {
+    name: string;
+    auth: Auth;
+    tenant: TenantSharedData;
+    flash: {
+        success: string | null;
+        error: string | null;
+    };
+    sidebarOpen: boolean;
+    [key: string]: unknown;
+};
