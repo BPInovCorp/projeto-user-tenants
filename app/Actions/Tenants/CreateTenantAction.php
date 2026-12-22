@@ -3,6 +3,7 @@
 namespace App\Actions\Tenants;
 
 use App\Actions\Onboarding\InitializeTenantOnboardingAction;
+use App\Actions\Subscriptions\StartTrialSubscriptionAction;
 use App\Enums\TenantRole;
 use App\Models\Tenant;
 use App\Models\TenantMembership;
@@ -18,6 +19,7 @@ class CreateTenantAction
     public function __construct(
         protected TenantContext $tenantContext,
         protected InitializeTenantOnboardingAction $initializeTenantOnboardingAction,
+        protected StartTrialSubscriptionAction $startTrialSubscriptionAction,
     ) {}
 
     /**
@@ -63,6 +65,7 @@ class CreateTenantAction
                 ]);
 
                 $this->initializeTenantOnboardingAction->execute($tenant);
+                $this->startTrialSubscriptionAction->execute($tenant);
             });
 
             return $tenant;

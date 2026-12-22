@@ -8,6 +8,8 @@ export type TenantSetting = {
     preferences?: Record<string, unknown> | null;
 };
 
+import type { QuotaData, SubscriptionData } from './subscription';
+
 export type ActiveTenant = {
     id: number;
     name: string;
@@ -17,6 +19,12 @@ export type ActiveTenant = {
     role_label: string | null;
     permissions: string[];
     setting: TenantSetting | null;
+    subscription?: SubscriptionData | null;
+    quota?: QuotaData | null;
+    onboarding?: {
+        current_step: string;
+        is_completed: boolean;
+    } | null;
 };
 
 export type AccessibleTenant = {

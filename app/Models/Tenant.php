@@ -61,6 +61,38 @@ class Tenant extends Model
     }
 
     /**
+     * @return HasMany<Subscription, $this>
+     */
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class);
+    }
+
+    /**
+     * @return HasOne<Subscription, $this>
+     */
+    public function subscription(): HasOne
+    {
+        return $this->hasOne(Subscription::class)->latestOfMany();
+    }
+
+    public function activeSubscription(): ?Subscription
+    {
+        $current = $this->subscription;
+
+        if ($current instanceof Subscription && $current->active()) {
+            return $current;
+        }
+
+        return null;
+    }
+
+    public function currentPlan(): ?Plan
+    {
+        return $this->activeSubscription()?->plan;
+    }
+
+    /**
      * @return HasMany<TenantMembership, $this>
      */
     public function memberships(): HasMany

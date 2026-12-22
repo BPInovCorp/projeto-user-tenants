@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Subscriptions\TenantQuotaService;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -50,6 +51,9 @@ class HandleInertiaRequests extends Middleware
                 $membership = $user->membershipForTenant($activeTenant);
 
                 $onboarding = $activeTenant->onboarding;
+                $quotaService = app(TenantQuotaService::class);
+                $subscription = $activeTenant->activeSubscription();
+                $plan = $subscription?->plan;
 
                 $activeTenantData = [
                     'id' => $activeTenant->id,
@@ -72,6 +76,26 @@ class HandleInertiaRequests extends Middleware
                         'current_step' => $onboarding->current_step->value,
                         'is_completed' => $onboarding->is_completed,
                     ] : null,
+                    'subscription' => $subscription ? [
+                        'status' => $subscription->status->value,
+                        'status_label' => $subscription->status->label(),
+                        'on_trial' => $subscription->onTrial(),
+                        'trial_days_remaining' => $subscription->trialDaysRemaining(),
+                        'is_trial_expiring_soon' => $quotaService->isTrialExpiringSoon($activeTenant),
+                        'plan' => $plan ? [
+                            'name' => $plan->name,
+                            'slug' => $plan->slug,
+                            'formatted_price' => $plan->formattedPrice(),
+                            'max_users' => $plan->max_users,
+                            'features' => $plan->features ?? [],
+                        ] : null,
+                    ] : null,
+                    'quota' => [
+                        'current_users' => $quotaService->usersUsageCount($activeTenant),
+                        'max_users' => $quotaService->maxUsers($activeTenant),
+                        'is_unlimited' => $quotaService->maxUsers($activeTenant) === null,
+                        'can_add_user' => $quotaService->canAddUser($activeTenant),
+                    ],
                 ];
             }
 

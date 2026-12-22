@@ -7,9 +7,11 @@ import {
     LayoutGrid,
     Menu,
     Search,
+    Users,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
+import TrialExpirationBanner from '@/components/subscriptions/TrialExpirationBanner.vue';
 import TenantActiveBadge from '@/components/TenantActiveBadge.vue';
 import TenantSelector from '@/components/TenantSelector.vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
@@ -78,6 +80,11 @@ const mainNavItems: NavItem[] = [
         href: route('tenants.index'),
         icon: Building2,
     },
+    {
+        title: 'Membros',
+        href: route('tenant.members.index'),
+        icon: Users,
+    },
 ];
 
 const rightNavItems: NavItem[] = [
@@ -96,6 +103,8 @@ const rightNavItems: NavItem[] = [
 
 <template>
     <div>
+        <TrialExpirationBanner />
+
         <div class="border-b border-sidebar-border/80">
             <div class="mx-auto flex h-16 items-center px-4 md:max-w-7xl">
                 <!-- Mobile Menu -->
