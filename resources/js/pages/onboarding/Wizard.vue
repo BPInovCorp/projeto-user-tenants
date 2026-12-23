@@ -51,7 +51,7 @@ const props = defineProps<{
 </script>
 
 <template>
-    <Head :title="`Configuração Inicial — ${props.tenant.name}`" />
+    <Head :title="`Configuração Inicial - ${props.tenant.name}`" />
 
     <div class="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 md:p-6">
         <div

@@ -3,6 +3,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import {
     BookOpen,
     Building2,
+    CreditCard,
     Folder,
     LayoutGrid,
     Menu,
@@ -84,6 +85,11 @@ const mainNavItems: NavItem[] = [
         title: 'Membros',
         href: route('tenant.members.index'),
         icon: Users,
+    },
+    {
+        title: 'Faturação',
+        href: route('subscription.billing.index'),
+        icon: CreditCard,
     },
 ];
 

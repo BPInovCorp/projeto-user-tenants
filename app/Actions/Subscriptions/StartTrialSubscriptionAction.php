@@ -2,9 +2,11 @@
 
 namespace App\Actions\Subscriptions;
 
+use App\Enums\SubscriptionAuditAction;
 use App\Enums\SubscriptionStatus;
 use App\Models\Plan;
 use App\Models\Subscription;
+use App\Models\SubscriptionAuditLog;
 use App\Models\Tenant;
 use App\Support\TenantContext;
 
@@ -50,17 +52,40 @@ class StartTrialSubscriptionAction
             }
 
             $trialDays = $selectedPlan->trial_days > 0 ? $selectedPlan->trial_days : 14;
+            $now = now();
+            $trialEndsAt = $now->copy()->addDays($trialDays);
 
-            return Subscription::query()->create([
+            $subscription = Subscription::query()->create([
                 'tenant_id' => $tenant->id,
                 'plan_id' => $selectedPlan->id,
                 'status' => SubscriptionStatus::Trialing,
-                'starts_at' => now(),
-                'trial_ends_at' => now()->addDays($trialDays),
+                'starts_at' => $now,
+                'current_period_starts_at' => $now,
+                'current_period_ends_at' => $trialEndsAt,
+                'trial_ends_at' => $trialEndsAt,
                 'trial_warning_sent_at' => null,
                 'ends_at' => null,
                 'canceled_at' => null,
             ]);
+
+            SubscriptionAuditLog::query()->create([
+                'tenant_id' => $tenant->id,
+                'subscription_id' => $subscription->id,
+                'user_id' => $tenant->owner_id,
+                'action' => SubscriptionAuditAction::TrialStarted,
+                'from_plan_id' => null,
+                'to_plan_id' => $selectedPlan->id,
+                'prorated_amount_cents' => 0,
+                'currency' => $selectedPlan->currency,
+                'description' => 'Subscrição experimental iniciada.',
+                'metadata' => [
+                    'plan_slug' => $selectedPlan->slug,
+                    'trial_days' => $trialDays,
+                ],
+                'created_at' => $now,
+            ]);
+
+            return $subscription;
         });
     }
 }

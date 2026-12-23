@@ -42,7 +42,7 @@ const props = defineProps<{
 </script>
 
 <template>
-    <Head :title="`Checklist de Configuração — ${props.tenant.name}`" />
+    <Head :title="`Checklist de Configuração - ${props.tenant.name}`" />
 
     <div class="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 md:p-6">
         <div class="flex items-center justify-between">

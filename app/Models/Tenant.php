@@ -76,6 +76,14 @@ class Tenant extends Model
         return $this->hasOne(Subscription::class)->latestOfMany();
     }
 
+    /**
+     * @return HasMany<SubscriptionAuditLog, $this>
+     */
+    public function subscriptionAuditLogs(): HasMany
+    {
+        return $this->hasMany(SubscriptionAuditLog::class)->orderByDesc('created_at');
+    }
+
     public function activeSubscription(): ?Subscription
     {
         $current = $this->subscription;

@@ -77,7 +77,7 @@ function submitSettings(): void {
 </script>
 
 <template>
-    <Head :title="`Configurações — ${props.tenant.name}`" />
+    <Head :title="`Configurações - ${props.tenant.name}`" />
 
     <div class="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 md:p-6">
         <div class="flex items-center justify-between">

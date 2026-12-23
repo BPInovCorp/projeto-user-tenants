@@ -183,12 +183,32 @@ function switchTenant(tenantId: number): void {
                         <select
                             id="locale"
                             v-model="form.locale"
-                            class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                            class="flex h-9 w-full rounded-md border border-input bg-neutral-900 px-3 py-1 text-sm text-neutral-100 shadow-xs transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none dark:bg-neutral-900 dark:text-neutral-100"
                         >
-                            <option value="pt_PT">Português (pt_PT)</option>
-                            <option value="en">Inglês (en)</option>
-                            <option value="es">Espanhol (es)</option>
-                            <option value="fr">Francês (fr)</option>
+                            <option
+                                value="pt_PT"
+                                class="bg-neutral-900 text-neutral-100"
+                            >
+                                Português (pt_PT)
+                            </option>
+                            <option
+                                value="en"
+                                class="bg-neutral-900 text-neutral-100"
+                            >
+                                Inglês (en)
+                            </option>
+                            <option
+                                value="es"
+                                class="bg-neutral-900 text-neutral-100"
+                            >
+                                Espanhol (es)
+                            </option>
+                            <option
+                                value="fr"
+                                class="bg-neutral-900 text-neutral-100"
+                            >
+                                Francês (fr)
+                            </option>
                         </select>
                         <p
                             v-if="form.errors.locale"
@@ -203,11 +223,26 @@ function switchTenant(tenantId: number): void {
                         <select
                             id="date_format"
                             v-model="form.date_format"
-                            class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                            class="flex h-9 w-full rounded-md border border-input bg-neutral-900 px-3 py-1 text-sm text-neutral-100 shadow-xs transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none dark:bg-neutral-900 dark:text-neutral-100"
                         >
-                            <option value="d/m/Y">DD/MM/AAAA (d/m/Y)</option>
-                            <option value="Y-m-d">AAAA-MM-DD (Y-m-d)</option>
-                            <option value="m/d/Y">MM/DD/AAAA (m/d/Y)</option>
+                            <option
+                                value="d/m/Y"
+                                class="bg-neutral-900 text-neutral-100"
+                            >
+                                DD/MM/AAAA (d/m/Y)
+                            </option>
+                            <option
+                                value="Y-m-d"
+                                class="bg-neutral-900 text-neutral-100"
+                            >
+                                AAAA-MM-DD (Y-m-d)
+                            </option>
+                            <option
+                                value="m/d/Y"
+                                class="bg-neutral-900 text-neutral-100"
+                            >
+                                MM/DD/AAAA (m/d/Y)
+                            </option>
                         </select>
                         <p
                             v-if="form.errors.date_format"

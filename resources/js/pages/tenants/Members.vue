@@ -71,7 +71,7 @@ function submitMember(): void {
 </script>
 
 <template>
-    <Head :title="`Membros e Quotas — ${props.tenant.name}`" />
+    <Head :title="`Membros e Quotas - ${props.tenant.name}`" />
 
     <div class="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:p-6">
         <div
