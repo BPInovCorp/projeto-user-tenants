@@ -31,6 +31,10 @@ class UpgradeSubscriptionAction
                     throw new RuntimeException('O tenant não possui qualquer subscrição para atualizar.');
                 }
 
+                if ($subscription->isCanceled()) {
+                    throw new RuntimeException('A subscrição encontra-se cancelada. Esta ação não é reversível.');
+                }
+
                 $oldPlan = $subscription->plan;
 
                 if (! $oldPlan instanceof Plan) {

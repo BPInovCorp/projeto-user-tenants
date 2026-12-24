@@ -58,7 +58,7 @@ class TenantCreationWebTest extends TestCase
             'notifications_enabled' => true,
         ]);
 
-        $response->assertRedirect(route('tenants.index'));
+        $response->assertRedirect(route('onboarding.wizard.show'));
 
         $tenant = Tenant::query()->where('slug', 'filial-porto')->firstOrFail();
         $this->assertSame('Nova Filial Porto', $tenant->name);

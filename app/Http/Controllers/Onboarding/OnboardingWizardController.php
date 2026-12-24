@@ -18,7 +18,9 @@ use App\Models\User;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
@@ -32,12 +34,13 @@ class OnboardingWizardController extends Controller
         protected UpdateOnboardingStepAction $updateStepAction,
     ) {}
 
-    public function show(Request $request): InertiaResponse
+    public function show(Request $request): InertiaResponse|RedirectResponse
     {
         $tenant = $this->tenantContext->get();
 
         if (! $tenant instanceof Tenant) {
-            abort(404, 'Nenhum tenant ativo selecionado.');
+            return redirect()->route('tenants.index')
+                ->with('error', 'Crie ou selecione um tenant ativo antes de continuar.');
         }
 
         $onboarding = $this->initializeOnboardingAction->execute($tenant);
@@ -92,10 +95,24 @@ class OnboardingWizardController extends Controller
         $validated = $request->validated();
 
         $setting = TenantSetting::query()->firstOrCreate(['tenant_id' => $tenant->id]);
+        $logoFile = $request->file('logo');
+        $logoPath = $setting->logo_path;
+
+        if ($logoFile instanceof UploadedFile) {
+            if ($logoPath !== null && str_starts_with($logoPath, '/storage/')) {
+                Storage::disk('public')->delete(substr($logoPath, strlen('/storage/')));
+            }
+
+            $storedPath = $logoFile->store('tenants/'.$tenant->id.'/logos', 'public');
+            $logoPath = is_string($storedPath) ? '/storage/'.$storedPath : $logoPath;
+        } elseif (isset($validated['logo_path']) && is_string($validated['logo_path']) && trim($validated['logo_path']) !== '') {
+            $logoPath = trim($validated['logo_path']);
+        }
+
         $setting->update([
             'primary_color' => (string) $validated['primary_color'],
             'secondary_color' => (string) $validated['secondary_color'],
-            'logo_path' => isset($validated['logo_path']) && is_string($validated['logo_path']) ? $validated['logo_path'] : null,
+            'logo_path' => $logoPath,
         ]);
 
         $this->completeChecklistItemAction->execute($tenant, ChecklistKey::BrandingConfigured);
@@ -149,7 +166,8 @@ class OnboardingWizardController extends Controller
         $tenant = $this->tenantContext->get();
 
         if (! $tenant instanceof Tenant) {
-            abort(404, 'Nenhum tenant ativo selecionado.');
+            return redirect()->route('tenants.index')
+                ->with('error', 'Crie ou selecione um tenant ativo antes de continuar.');
         }
 
         $this->updateStepAction->execute($tenant, OnboardingStep::Checklist);

@@ -1,17 +1,15 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ArrowLeft, CreditCard, FileText, Sparkles } from '@lucide/vue';
+import CancelSubscriptionModal from '@/components/subscriptions/CancelSubscriptionModal.vue';
+import DowngradeConfirmModal from '@/components/subscriptions/DowngradeConfirmModal.vue';
 import PlanCard from '@/components/subscriptions/PlanCard.vue';
 import ProrationSummaryModal from '@/components/subscriptions/ProrationSummaryModal.vue';
 import SubscriptionCycleInfo from '@/components/subscriptions/SubscriptionCycleInfo.vue';
 import { Button } from '@/components/ui/button';
+import { route } from '@/lib/route';
 import type { BillingPlanItem, SubscriptionCycleInfoData } from '@/types';
-
-declare function route(
-    name: string,
-    params?: Record<string, unknown> | (string | number)[],
-): string;
 
 defineOptions({
     layout: {
@@ -45,10 +43,19 @@ const props = defineProps<{
 
 const selectedUpgradePlan = ref<BillingPlanItem | null>(null);
 const isUpgradeModalOpen = ref(false);
+const selectedDowngradePlan = ref<BillingPlanItem | null>(null);
+const isDowngradeModalOpen = ref(false);
+const isCancelModalOpen = ref(false);
 
 const upgradeForm = useForm({
     plan_id: 0,
 });
+
+const downgradeForm = useForm({
+    plan_id: 0,
+});
+
+const cancelForm = useForm({});
 
 function openUpgradeModal(plan: BillingPlanItem): void {
     selectedUpgradePlan.value = plan;
@@ -66,40 +73,44 @@ function confirmUpgrade(planId: number): void {
     });
 }
 
-function handleDowngrade(plan: BillingPlanItem): void {
-    if (
-        !confirm(
-            `Confirma o agendamento de downgrade para o ${plan.name}? A alteração entrará em vigor no final do ciclo de faturação corrente.`,
-        )
-    ) {
-        return;
-    }
-
-    router.post(
-        route('subscription.billing.downgrade'),
-        { plan_id: plan.id },
-        {
-            preserveScroll: true,
-        },
-    );
+function openDowngradeModal(plan: BillingPlanItem): void {
+    selectedDowngradePlan.value = plan;
+    isDowngradeModalOpen.value = true;
 }
 
-function handleCancelSubscription(): void {
-    if (
-        !confirm(
-            'Tem a certeza de que pretende cancelar a sua subscrição? O acesso será garantido até ao final do ciclo contratado.',
-        )
-    ) {
-        return;
-    }
-
-    router.post(
-        route('subscription.billing.cancel'),
-        {},
-        {
-            preserveScroll: true,
+function confirmScheduledDowngrade(planId: number): void {
+    downgradeForm.plan_id = planId;
+    downgradeForm.post(route('subscription.billing.downgrade'), {
+        preserveScroll: true,
+        onSuccess: () => {
+            isDowngradeModalOpen.value = false;
+            selectedDowngradePlan.value = null;
         },
-    );
+    });
+}
+
+function confirmImmediateDowngrade(planId: number): void {
+    downgradeForm.plan_id = planId;
+    downgradeForm.post(route('subscription.billing.downgrade.immediate'), {
+        preserveScroll: true,
+        onSuccess: () => {
+            isDowngradeModalOpen.value = false;
+            selectedDowngradePlan.value = null;
+        },
+    });
+}
+
+function openCancelModal(): void {
+    isCancelModalOpen.value = true;
+}
+
+function confirmCancelSubscription(): void {
+    cancelForm.post(route('subscription.billing.cancel'), {
+        preserveScroll: true,
+        onSuccess: () => {
+            isCancelModalOpen.value = false;
+        },
+    });
 }
 </script>
 
@@ -149,7 +160,7 @@ function handleCancelSubscription(): void {
         <SubscriptionCycleInfo
             :cycle="props.cycle"
             :is-owner="props.tenant.is_owner"
-            @cancel="handleCancelSubscription"
+            @cancel="openCancelModal"
         />
 
         <div class="space-y-4">
@@ -169,8 +180,11 @@ function handleCancelSubscription(): void {
                     :key="plan.id"
                     :plan="plan"
                     :is-owner="props.tenant.is_owner"
+                    :is-subscription-canceled="
+                        Boolean(props.cycle?.is_canceled)
+                    "
                     @upgrade="openUpgradeModal"
-                    @downgrade="handleDowngrade"
+                    @downgrade="openDowngradeModal"
                 />
             </div>
         </div>
@@ -180,6 +194,23 @@ function handleCancelSubscription(): void {
             :plan="selectedUpgradePlan"
             :processing="upgradeForm.processing"
             @confirm="confirmUpgrade"
+        />
+
+        <DowngradeConfirmModal
+            v-model:open="isDowngradeModalOpen"
+            :plan="selectedDowngradePlan"
+            :effective-date="props.cycle?.current_period_ends_at ?? null"
+            :processing="downgradeForm.processing"
+            @confirm-scheduled="confirmScheduledDowngrade"
+            @confirm-immediate="confirmImmediateDowngrade"
+        />
+
+        <CancelSubscriptionModal
+            v-model:open="isCancelModalOpen"
+            :on-trial="Boolean(props.cycle?.on_trial)"
+            :cycle-end-date="props.cycle?.current_period_ends_at ?? null"
+            :processing="cancelForm.processing"
+            @confirm="confirmCancelSubscription"
         />
 
         <div

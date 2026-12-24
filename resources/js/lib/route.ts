@@ -4,6 +4,7 @@ const routes: Record<string, string> = {
     'tenants.index': '/tenants',
     'tenants.store': '/tenants',
     'tenants.switch': '/tenants/:tenant/switch',
+    'tenants.destroy': '/tenants/:tenant',
     'tenant.settings.edit': '/tenant/settings',
     'tenant.settings.update': '/tenant/settings',
     'tenant.members.index': '/tenant/members',
@@ -17,6 +18,7 @@ const routes: Record<string, string> = {
     'subscription.billing.index': '/billing',
     'subscription.billing.upgrade': '/billing/upgrade',
     'subscription.billing.downgrade': '/billing/downgrade',
+    'subscription.billing.downgrade.immediate': '/billing/downgrade/immediate',
     'subscription.billing.cancel': '/billing/cancel',
     'subscription.audit-logs.index': '/billing/audit-logs',
 };

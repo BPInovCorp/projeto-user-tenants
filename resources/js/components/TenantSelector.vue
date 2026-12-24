@@ -9,6 +9,7 @@ import {
     Plus,
     Settings,
 } from '@lucide/vue';
+import { route } from '@/lib/route';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -21,18 +22,15 @@ import {
 } from '@/components/ui/dropdown-menu';
 import type { AccessibleTenant, SharedData } from '@/types';
 
-declare function route(
-    name: string,
-    params?: Record<string, unknown> | (string | number)[],
-): string;
-
 const page = usePage<SharedData>();
 
-const activeTenant = computed(() => page.props.tenant?.active ?? null);
+const activeTenant = computed(() => page.props.tenantContext?.active ?? null);
 const accessibleTenants = computed<AccessibleTenant[]>(
-    () => page.props.tenant?.accessible ?? [],
+    () => page.props.tenantContext?.accessible ?? [],
 );
-const canCreateTenant = computed(() => Boolean(page.props.tenant?.can_create));
+const canCreateTenant = computed(() =>
+    Boolean(page.props.tenantContext?.can_create),
+);
 
 function switchTenant(tenantId: number): void {
     if (activeTenant.value?.id === tenantId) {
@@ -47,6 +45,23 @@ function switchTenant(tenantId: number): void {
             preserveScroll: true,
         },
     );
+}
+
+function tenantInitials(name: string): string {
+    const words = name
+        .trim()
+        .split(/\s+/)
+        .filter((word) => word.length > 0);
+
+    if (words.length === 0) {
+        return 'TN';
+    }
+
+    if (words.length === 1) {
+        return words[0].slice(0, 2).toUpperCase();
+    }
+
+    return `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase();
 }
 </script>
 
@@ -66,7 +81,22 @@ function switchTenant(tenantId: number): void {
                         v-else
                         class="flex size-2 shrink-0 rounded-full bg-amber-500"
                     />
-                    <Building2 class="size-4 shrink-0 text-muted-foreground" />
+                    <img
+                        v-if="activeTenant?.setting?.logo_path"
+                        :src="activeTenant.setting.logo_path"
+                        :alt="activeTenant.name"
+                        class="size-4 shrink-0 rounded-sm object-contain"
+                    />
+                    <span
+                        v-else-if="activeTenant"
+                        class="flex size-4 shrink-0 items-center justify-center rounded-sm bg-white text-[9px] leading-none font-bold text-neutral-950"
+                    >
+                        {{ tenantInitials(activeTenant.name) }}
+                    </span>
+                    <Building2
+                        v-else
+                        class="size-4 shrink-0 text-muted-foreground"
+                    />
                     <span class="truncate text-xs font-semibold sm:text-sm">
                         {{
                             activeTenant
@@ -94,9 +124,18 @@ function switchTenant(tenantId: number): void {
                     @click="switchTenant(tenant.id)"
                 >
                     <div class="flex items-center gap-2 truncate">
-                        <Building2
-                            class="size-3.5 shrink-0 text-muted-foreground"
+                        <img
+                            v-if="tenant.logo_path"
+                            :src="tenant.logo_path"
+                            :alt="tenant.name"
+                            class="size-4 shrink-0 rounded-sm object-contain"
                         />
+                        <span
+                            v-else
+                            class="flex size-4 shrink-0 items-center justify-center rounded-sm bg-white text-[9px] leading-none font-bold text-neutral-950"
+                        >
+                            {{ tenantInitials(tenant.name) }}
+                        </span>
                         <span
                             class="truncate"
                             :class="{

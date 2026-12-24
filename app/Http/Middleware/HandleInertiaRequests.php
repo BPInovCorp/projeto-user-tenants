@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Scopes\TenantScope;
 use App\Models\Tenant;
+use App\Models\TenantSetting;
 use App\Models\User;
 use App\Services\Subscriptions\TenantQuotaService;
 use App\Support\TenantContext;
@@ -99,15 +101,27 @@ class HandleInertiaRequests extends Middleware
                 ];
             }
 
-            $accessibleTenants = $user->accessibleTenants()
+            $accessibleModels = $user->accessibleTenants()
                 ->orderBy('name')
-                ->get(['tenants.id', 'tenants.name', 'tenants.slug'])
-                ->map(static fn (Tenant $item): array => [
-                    'id' => $item->id,
-                    'name' => $item->name,
-                    'slug' => $item->slug,
-                    'is_current' => $item->id === $activeTenant?->id,
-                ])
+                ->get(['tenants.id', 'tenants.name', 'tenants.slug']);
+
+            $settingsByTenant = TenantSetting::withoutGlobalScope(TenantScope::class)
+                ->whereIn('tenant_id', $accessibleModels->pluck('id')->all())
+                ->get()
+                ->keyBy('tenant_id');
+
+            $accessibleTenants = $accessibleModels
+                ->map(static function (Tenant $item) use ($activeTenant, $settingsByTenant): array {
+                    $setting = $settingsByTenant->get($item->id);
+
+                    return [
+                        'id' => $item->id,
+                        'name' => $item->name,
+                        'slug' => $item->slug,
+                        'logo_path' => $setting instanceof TenantSetting ? $setting->logo_path : null,
+                        'is_current' => $item->id === $activeTenant?->id,
+                    ];
+                })
                 ->values()
                 ->all();
         }
@@ -118,7 +132,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $user,
             ],
-            'tenant' => [
+            'tenantContext' => [
                 'active' => $activeTenantData,
                 'accessible' => $accessibleTenants,
                 'can_create' => $user instanceof User ? $user->can_create_tenants : false,

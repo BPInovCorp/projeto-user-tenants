@@ -11,7 +11,7 @@ export * from './ui';
 export type SharedData = {
     name: string;
     auth: Auth;
-    tenant: TenantSharedData;
+    tenantContext: TenantSharedData;
     flash: {
         success: string | null;
         error: string | null;

@@ -4,6 +4,9 @@ export type TenantSetting = {
     locale: string;
     date_format: string;
     theme: string;
+    logo_path?: string | null;
+    primary_color?: string;
+    secondary_color?: string;
     notifications_enabled?: boolean;
     preferences?: Record<string, unknown> | null;
 };
@@ -31,6 +34,7 @@ export type AccessibleTenant = {
     id: number;
     name: string;
     slug: string;
+    logo_path?: string | null;
     is_current: boolean;
 };
 

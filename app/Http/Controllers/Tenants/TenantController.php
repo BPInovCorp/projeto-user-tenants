@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Tenants;
 
 use App\Actions\Tenants\CreateTenantAction;
+use App\Actions\Tenants\DeleteTenantAction;
 use App\Actions\Tenants\SwitchTenantAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenants\StoreTenantRequest;
+use App\Models\Scopes\TenantScope;
 use App\Models\Tenant;
+use App\Models\TenantSetting;
 use App\Models\User;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
@@ -18,6 +21,7 @@ class TenantController extends Controller
 {
     public function __construct(
         protected CreateTenantAction $createTenantAction,
+        protected DeleteTenantAction $deleteTenantAction,
         protected SwitchTenantAction $switchTenantAction,
         protected TenantContext $tenantContext,
     ) {}
@@ -29,11 +33,19 @@ class TenantController extends Controller
 
         $activeTenantId = $this->tenantContext->id();
 
-        $tenants = $user->accessibleTenants()
-            ->with(['setting', 'owner:id,name,email'])
+        $accessibleTenants = $user->accessibleTenants()
+            ->with(['owner:id,name,email'])
+            ->get();
+
+        $settingsByTenant = TenantSetting::withoutGlobalScope(TenantScope::class)
+            ->whereIn('tenant_id', $accessibleTenants->pluck('id')->all())
             ->get()
-            ->map(static function (Tenant $tenant) use ($user, $activeTenantId): array {
+            ->keyBy('tenant_id');
+
+        $tenants = $accessibleTenants
+            ->map(static function (Tenant $tenant) use ($user, $activeTenantId, $settingsByTenant): array {
                 $membership = $user->membershipForTenant($tenant);
+                $setting = $settingsByTenant->get($tenant->id);
 
                 return [
                     'id' => $tenant->id,
@@ -50,11 +62,12 @@ class TenantController extends Controller
                         'name' => $tenant->owner?->name,
                         'email' => $tenant->owner?->email,
                     ],
-                    'setting' => $tenant->setting ? [
-                        'timezone' => $tenant->setting->timezone,
-                        'locale' => $tenant->setting->locale,
-                        'date_format' => $tenant->setting->date_format,
-                        'theme' => $tenant->setting->theme,
+                    'setting' => $setting instanceof TenantSetting ? [
+                        'timezone' => $setting->timezone,
+                        'locale' => $setting->locale,
+                        'date_format' => $setting->date_format,
+                        'theme' => $setting->theme,
+                        'logo_path' => $setting->logo_path,
                     ] : null,
                 ];
             });
@@ -87,7 +100,18 @@ class TenantController extends Controller
 
         $this->switchTenantAction->execute($user, $tenant, $request->session());
 
+        return redirect()->route('onboarding.wizard.show')
+            ->with('success', 'Tenant '.$tenant->name.' criado com sucesso. Vamos concluir a configuração inicial.');
+    }
+
+    public function destroy(Request $request, Tenant $tenant): RedirectResponse
+    {
+        $user = $request->user();
+        assert($user instanceof User);
+
+        $this->deleteTenantAction->execute($user, $tenant, $request->session());
+
         return redirect()->route('tenants.index')
-            ->with('success', 'Tenant '.$tenant->name.' criado com sucesso.');
+            ->with('success', 'Tenant eliminado com sucesso.');
     }
 }

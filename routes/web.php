@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Onboarding\OnboardingChecklistController;
 use App\Http\Controllers\Onboarding\OnboardingWizardController;
 use App\Http\Controllers\Subscriptions\SubscriptionAuditLogController;
@@ -13,11 +14,16 @@ use Illuminate\Support\Facades\Route;
 Route::inertia('/', 'Welcome')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    Route::post('tenants/{tenant}/switch', [TenantSwitchController::class, 'update'])->name('tenants.switch');
+    Route::post('tenants/{tenant}/switch', [TenantSwitchController::class, 'update'])->whereNumber('tenant')->name('tenants.switch');
     Route::get('tenants', [TenantController::class, 'index'])->name('tenants.index');
     Route::post('tenants', [TenantController::class, 'store'])->name('tenants.store');
+    Route::delete('tenants/{tenant}', [TenantController::class, 'destroy'])->whereNumber('tenant')->name('tenants.destroy');
+    Route::redirect('tenants/onboarding', '/onboarding');
+    Route::redirect('tenants/settings', '/tenant/settings');
+    Route::redirect('tenants/members', '/tenant/members');
+    Route::redirect('tenants/billing', '/billing');
     Route::get('tenant/settings', [TenantSettingController::class, 'edit'])->name('tenant.settings.edit');
     Route::put('tenant/settings', [TenantSettingController::class, 'update'])->name('tenant.settings.update');
 
@@ -34,6 +40,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('billing', [SubscriptionBillingController::class, 'index'])->name('subscription.billing.index');
     Route::post('billing/upgrade', [SubscriptionBillingController::class, 'upgrade'])->name('subscription.billing.upgrade');
     Route::post('billing/downgrade', [SubscriptionBillingController::class, 'downgrade'])->name('subscription.billing.downgrade');
+    Route::post('billing/downgrade/immediate', [SubscriptionBillingController::class, 'downgradeImmediate'])->name('subscription.billing.downgrade.immediate');
     Route::post('billing/cancel', [SubscriptionBillingController::class, 'cancel'])->name('subscription.billing.cancel');
     Route::get('billing/audit-logs', [SubscriptionAuditLogController::class, 'index'])->name('subscription.audit-logs.index');
 });

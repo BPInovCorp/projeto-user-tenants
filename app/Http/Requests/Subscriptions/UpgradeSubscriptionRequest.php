@@ -51,7 +51,15 @@ class UpgradeSubscriptionRequest extends FormRequest
             }
 
             $tenant = app(TenantContext::class)->get();
-            $currentPlan = $tenant?->subscription?->plan;
+            $subscription = $tenant?->subscription;
+
+            if ($subscription !== null && $subscription->isCanceled()) {
+                $validator->errors()->add('plan_id', 'A subscrição encontra-se cancelada. Esta ação não é reversível.');
+
+                return;
+            }
+
+            $currentPlan = $subscription?->plan;
 
             if ($currentPlan instanceof Plan && $currentPlan->id === $plan->id) {
                 $validator->errors()->add('plan_id', 'A sua organização já se encontra no plano selecionado.');

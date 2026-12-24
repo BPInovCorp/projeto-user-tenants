@@ -2,17 +2,13 @@
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { AlertTriangle, ArrowRight } from '@lucide/vue';
+import { route } from '@/lib/route';
 import { Button } from '@/components/ui/button';
 import type { SharedData } from '@/types';
 
-declare function route(
-    name: string,
-    params?: Record<string, unknown> | (string | number)[],
-): string;
-
 const page = usePage<SharedData>();
 
-const activeTenant = computed(() => page.props.tenant?.active);
+const activeTenant = computed(() => page.props.tenantContext?.active);
 const subscription = computed(() => activeTenant.value?.subscription);
 
 const shouldShowBanner = computed(() => {
@@ -59,7 +55,7 @@ const daysRemaining = computed(
                 variant="outline"
                 class="h-7 border-amber-600/40 bg-background/80 text-xs font-semibold hover:bg-amber-500/20"
             >
-                <Link :href="route('tenants.index')">
+                <Link :href="route('subscription.billing.index')">
                     <span>Ver Planos</span>
                     <ArrowRight class="ml-1 size-3" />
                 </Link>

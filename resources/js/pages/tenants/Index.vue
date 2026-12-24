@@ -3,13 +3,14 @@ import { ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import {
     ArrowRight,
-    Building2,
     CheckCircle2,
     Globe,
     Plus,
     Settings,
     ShieldCheck,
+    Trash2,
 } from '@lucide/vue';
+import DeleteTenantModal from '@/components/tenants/DeleteTenantModal.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -41,6 +42,10 @@ const props = defineProps<{
 }>();
 
 const showCreateCard = ref(false);
+const selectedDeleteTenant = ref<TenantListItem | null>(null);
+const isDeleteModalOpen = ref(false);
+
+const deleteForm = useForm({});
 
 const form = useForm({
     name: '',
@@ -71,6 +76,39 @@ function switchTenant(tenantId: number): void {
             preserveScroll: true,
         },
     );
+}
+
+function openDeleteModal(tenant: TenantListItem): void {
+    selectedDeleteTenant.value = tenant;
+    isDeleteModalOpen.value = true;
+}
+
+function confirmDelete(tenantId: number): void {
+    deleteForm.delete(route('tenants.destroy', { tenant: tenantId }), {
+        preserveState: false,
+        preserveScroll: true,
+        onSuccess: () => {
+            isDeleteModalOpen.value = false;
+            selectedDeleteTenant.value = null;
+        },
+    });
+}
+
+function tenantInitials(name: string): string {
+    const words = name
+        .trim()
+        .split(/\s+/)
+        .filter((word) => word.length > 0);
+
+    if (words.length === 0) {
+        return 'TN';
+    }
+
+    if (words.length === 1) {
+        return words[0].slice(0, 2).toUpperCase();
+    }
+
+    return `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase();
 }
 </script>
 
@@ -282,8 +320,23 @@ function switchTenant(tenantId: number): void {
             >
                 <div class="space-y-3">
                     <div class="flex items-start justify-between gap-2">
-                        <div class="flex items-center gap-2">
-                            <Building2 class="size-5 text-muted-foreground" />
+                        <div class="flex items-center gap-2.5">
+                            <div
+                                v-if="tenant.setting?.logo_path"
+                                class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-card"
+                            >
+                                <img
+                                    :src="tenant.setting.logo_path"
+                                    :alt="tenant.name"
+                                    class="size-full object-contain p-0.5"
+                                />
+                            </div>
+                            <div
+                                v-else
+                                class="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/50 bg-white text-xs font-bold text-neutral-950"
+                            >
+                                {{ tenantInitials(tenant.name) }}
+                            </div>
                             <div>
                                 <h3 class="font-semibold text-card-foreground">
                                     {{ tenant.name }}
@@ -350,16 +403,36 @@ function switchTenant(tenantId: number): void {
                         Contexto atual da sessão
                     </span>
 
-                    <Link
-                        v-if="tenant.is_current"
-                        :href="route('tenant.settings.edit')"
-                        class="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                    >
-                        <Settings class="size-3.5" />
-                        <span>Configurações</span>
-                    </Link>
+                    <div class="flex items-center gap-2">
+                        <Link
+                            v-if="tenant.is_current"
+                            :href="route('tenant.settings.edit')"
+                            class="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                        >
+                            <Settings class="size-3.5" />
+                            <span>Configurações</span>
+                        </Link>
+
+                        <Button
+                            v-if="tenant.is_owner"
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            class="size-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                            @click="openDeleteModal(tenant)"
+                        >
+                            <Trash2 class="size-3.5" />
+                        </Button>
+                    </div>
                 </div>
             </div>
         </div>
+
+        <DeleteTenantModal
+            v-model:open="isDeleteModalOpen"
+            :tenant="selectedDeleteTenant"
+            :processing="deleteForm.processing"
+            @confirm="confirmDelete"
+        />
     </div>
 </template>

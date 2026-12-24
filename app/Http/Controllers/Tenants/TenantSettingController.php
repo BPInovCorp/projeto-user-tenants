@@ -9,7 +9,9 @@ use App\Models\TenantSetting;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
@@ -19,12 +21,13 @@ class TenantSettingController extends Controller
         protected TenantContext $tenantContext,
     ) {}
 
-    public function edit(Request $request): InertiaResponse
+    public function edit(Request $request): InertiaResponse|RedirectResponse
     {
         $tenant = $this->tenantContext->get();
 
         if (! $tenant instanceof Tenant) {
-            abort(404, 'Nenhum tenant ativo selecionado.');
+            return redirect()->route('tenants.index')
+                ->with('error', 'Crie ou selecione um tenant ativo antes de continuar.');
         }
 
         Gate::authorize('manageSettings', $tenant);
@@ -53,6 +56,9 @@ class TenantSettingController extends Controller
                 'locale' => $setting->locale,
                 'date_format' => $setting->date_format,
                 'theme' => $setting->theme,
+                'logo_path' => $setting->logo_path,
+                'primary_color' => $setting->primary_color,
+                'secondary_color' => $setting->secondary_color,
                 'notifications_enabled' => $setting->notifications_enabled,
                 'preferences' => $setting->preferences ?? [],
             ],
@@ -67,12 +73,26 @@ class TenantSettingController extends Controller
         $validated = $request->validated();
 
         $setting = TenantSetting::query()->firstOrCreate(['tenant_id' => $tenant->id]);
+        $logoFile = $request->file('logo');
+        $logoPath = $setting->logo_path;
+
+        if ($logoFile instanceof UploadedFile) {
+            if ($logoPath !== null && str_starts_with($logoPath, '/storage/')) {
+                Storage::disk('public')->delete(substr($logoPath, strlen('/storage/')));
+            }
+
+            $storedPath = $logoFile->store('tenants/'.$tenant->id.'/logos', 'public');
+            $logoPath = is_string($storedPath) ? '/storage/'.$storedPath : $logoPath;
+        }
 
         $setting->update([
             'timezone' => $validated['timezone'],
             'locale' => $validated['locale'],
             'date_format' => $validated['date_format'],
             'theme' => $validated['theme'],
+            'logo_path' => $logoPath,
+            'primary_color' => isset($validated['primary_color']) && is_string($validated['primary_color']) ? $validated['primary_color'] : $setting->primary_color,
+            'secondary_color' => isset($validated['secondary_color']) && is_string($validated['secondary_color']) ? $validated['secondary_color'] : $setting->secondary_color,
             'notifications_enabled' => (bool) $validated['notifications_enabled'],
             'preferences' => isset($validated['preferences']) && is_array($validated['preferences']) ? $validated['preferences'] : null,
         ]);

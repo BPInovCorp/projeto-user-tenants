@@ -87,7 +87,7 @@ class CreateTenantAction
         $candidate = $baseSlug;
         $suffix = 2;
 
-        while (Tenant::query()->where('slug', $candidate)->exists()) {
+        while (Tenant::withTrashed()->where('slug', $candidate)->exists()) {
             $candidate = $baseSlug.'-'.$suffix;
             $suffix++;
         }

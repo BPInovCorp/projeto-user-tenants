@@ -28,6 +28,10 @@ class ScheduleDowngradeAction
                     throw new RuntimeException('O tenant não possui qualquer subscrição ativa.');
                 }
 
+                if ($subscription->isCanceled()) {
+                    throw new RuntimeException('A subscrição encontra-se cancelada. Esta ação não é reversível.');
+                }
+
                 $currentPlan = $subscription->plan;
 
                 if (! $currentPlan instanceof Plan) {

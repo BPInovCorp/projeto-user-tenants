@@ -49,7 +49,7 @@ enum ChecklistKey: string
             self::OrganizationCreated => '/tenants',
             self::BrandingConfigured => '/tenant/settings',
             self::PreferencesConfigured => '/tenant/settings',
-            self::InviteFirstMember => '/tenants',
+            self::InviteFirstMember => '/tenant/members',
             self::ExploreDashboard => '/dashboard',
         };
     }

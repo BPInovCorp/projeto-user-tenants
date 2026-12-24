@@ -63,6 +63,7 @@ export type BillingPlanItem = {
     is_pending_downgrade: boolean;
     is_upgrade: boolean;
     is_downgrade: boolean;
+    can_apply_immediate_downgrade?: boolean;
     prorated_amount_cents: number | null;
     formatted_prorated_amount: string | null;
 };

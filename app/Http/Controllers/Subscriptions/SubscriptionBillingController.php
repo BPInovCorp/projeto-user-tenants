@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Subscriptions;
 
+use App\Actions\Subscriptions\ApplyImmediateDowngradeAction;
 use App\Actions\Subscriptions\CancelSubscriptionAction;
 use App\Actions\Subscriptions\ScheduleDowngradeAction;
 use App\Actions\Subscriptions\UpgradeSubscriptionAction;
@@ -12,28 +13,33 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Subscriptions\BillingCalculatorService;
+use App\Services\Subscriptions\TenantQuotaService;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
+use RuntimeException;
 
 class SubscriptionBillingController extends Controller
 {
     public function __construct(
         protected TenantContext $tenantContext,
         protected BillingCalculatorService $calculator,
+        protected TenantQuotaService $quotaService,
         protected UpgradeSubscriptionAction $upgradeAction,
         protected ScheduleDowngradeAction $downgradeAction,
+        protected ApplyImmediateDowngradeAction $immediateDowngradeAction,
         protected CancelSubscriptionAction $cancelAction,
     ) {}
 
-    public function index(Request $request): InertiaResponse
+    public function index(Request $request): InertiaResponse|RedirectResponse
     {
         $tenant = $this->tenantContext->get();
 
         if (! $tenant instanceof Tenant) {
-            abort(404, 'Nenhum tenant ativo selecionado.');
+            return redirect()->route('tenants.index')
+                ->with('error', 'Crie ou selecione um tenant ativo antes de continuar.');
         }
 
         $user = $request->user();
@@ -42,12 +48,13 @@ class SubscriptionBillingController extends Controller
         $subscription = $tenant->subscription;
         $currentPlan = $subscription?->plan;
         $pendingPlan = $subscription?->pendingPlan;
+        $usersCount = $this->quotaService->usersUsageCount($tenant);
 
         $plans = Plan::query()
             ->where('is_active', true)
             ->orderBy('sort_order')
             ->get()
-            ->map(function (Plan $plan) use ($subscription, $currentPlan, $pendingPlan): array {
+            ->map(function (Plan $plan) use ($subscription, $currentPlan, $pendingPlan, $usersCount): array {
                 $isCurrent = $currentPlan instanceof Plan && $currentPlan->id === $plan->id;
                 $isPending = $pendingPlan instanceof Plan && $pendingPlan->id === $plan->id;
                 $isUpgrade = $currentPlan instanceof Plan && $plan->price_cents > $currentPlan->price_cents;
@@ -56,10 +63,14 @@ class SubscriptionBillingController extends Controller
                 $proratedCents = null;
                 $formattedProrated = null;
 
-                if ($isUpgrade) {
+                if ($isUpgrade || $isDowngrade) {
                     $proratedCents = $this->calculator->calculateUpgradeProration($subscription, $plan);
-                    $formattedProrated = number_format($proratedCents / 100, 2, ',', ' ').' '.$plan->currency;
+                    $symbol = $plan->currency === 'EUR' ? '€' : $plan->currency;
+                    $formattedProrated = number_format($proratedCents / 100, 2, ',', ' ').' '.$symbol;
                 }
+
+                $canApplyImmediateDowngrade = $isDowngrade
+                    && ($plan->max_users === null || $usersCount <= $plan->max_users);
 
                 return [
                     'id' => $plan->id,
@@ -76,6 +87,7 @@ class SubscriptionBillingController extends Controller
                     'is_pending_downgrade' => $isPending,
                     'is_upgrade' => $isUpgrade,
                     'is_downgrade' => $isDowngrade,
+                    'can_apply_immediate_downgrade' => $canApplyImmediateDowngrade,
                     'prorated_amount_cents' => $proratedCents,
                     'formatted_prorated_amount' => $formattedProrated,
                 ];
@@ -145,12 +157,35 @@ class SubscriptionBillingController extends Controller
         return back()->with('success', 'Downgrade agendado para o final do ciclo de faturação corrente.');
     }
 
+    public function downgradeImmediate(DowngradeSubscriptionRequest $request): RedirectResponse
+    {
+        $tenant = $this->tenantContext->get();
+        assert($tenant instanceof Tenant);
+
+        $user = $request->user();
+        assert($user instanceof User);
+
+        $validated = $request->validated();
+        $plan = Plan::query()->findOrFail((int) $validated['plan_id']);
+
+        try {
+            $this->immediateDowngradeAction->execute($tenant, $plan, $user);
+        } catch (RuntimeException $exception) {
+            return back()
+                ->withErrors(['plan_id' => $exception->getMessage()])
+                ->with('error', $exception->getMessage());
+        }
+
+        return back()->with('success', 'Downgrade aplicado imediatamente com sucesso.');
+    }
+
     public function cancel(Request $request): RedirectResponse
     {
         $tenant = $this->tenantContext->get();
 
         if (! $tenant instanceof Tenant) {
-            abort(404, 'Nenhum tenant ativo selecionado.');
+            return redirect()->route('tenants.index')
+                ->with('error', 'Crie ou selecione um tenant ativo antes de continuar.');
         }
 
         $user = $request->user();

@@ -1,25 +1,26 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
-import { ArrowRight, Palette, Sparkles } from '@lucide/vue';
+import { ArrowRight, ImagePlus, Palette, Sparkles } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { route } from '@/lib/route';
 import type { BrandingData } from '@/types';
-
-declare function route(
-    name: string,
-    params?: Record<string, unknown> | (string | number)[],
-): string;
 
 const props = defineProps<{
     tenantName: string;
     branding: BrandingData;
 }>();
 
+const previewUrl = ref<string | null>(props.branding.logo_path || null);
+const fileSizeError = ref<string | null>(null);
+
 const form = useForm({
+    _method: 'put',
     primary_color: props.branding.primary_color || '#10b981',
     secondary_color: props.branding.secondary_color || '#0f172a',
-    logo_path: props.branding.logo_path || '',
+    logo: null as File | null,
 });
 
 const presetPalettes = [
@@ -66,8 +67,31 @@ function applyPreset(primary: string, secondary: string): void {
     form.secondary_color = secondary;
 }
 
+function onFileChange(event: Event): void {
+    const target = event.target as HTMLInputElement;
+    const file = target.files?.[0] ?? null;
+    fileSizeError.value = null;
+
+    if (!file) {
+        form.logo = null;
+        return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+        fileSizeError.value =
+            'A imagem excede o tamanho máximo permitido de 2 MB.';
+        form.logo = null;
+        target.value = '';
+        return;
+    }
+
+    form.logo = file;
+    previewUrl.value = URL.createObjectURL(file);
+}
+
 function submitBranding(): void {
-    form.put(route('onboarding.branding.update'), {
+    form.post(route('onboarding.branding.update'), {
+        forceFormData: true,
         preserveScroll: true,
     });
 }
@@ -190,22 +214,54 @@ function submitBranding(): void {
                 </div>
             </div>
 
-            <div class="space-y-1.5">
-                <Label for="logo_path"
-                    >Identificador ou Caminho do Logótipo (Opcional)</Label
+            <div class="space-y-2">
+                <Label for="logo_file"
+                    >Logótipo da Organização (Opcional)</Label
                 >
-                <Input
-                    id="logo_path"
-                    v-model="form.logo_path"
-                    type="text"
-                    placeholder="Ex.: branding/logos/inovcorp.svg"
-                />
-                <p
-                    v-if="form.errors.logo_path"
-                    class="text-xs text-destructive"
+                <div
+                    class="flex flex-col gap-4 rounded-xl border border-dashed border-border bg-muted/20 p-4 sm:flex-row sm:items-center"
                 >
-                    {{ form.errors.logo_path }}
-                </p>
+                    <div
+                        class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-card"
+                    >
+                        <img
+                            v-if="previewUrl"
+                            :src="previewUrl"
+                            alt="Pré-visualização do logótipo"
+                            class="size-full object-contain p-1"
+                        />
+                        <ImagePlus
+                            v-else
+                            class="size-6 text-muted-foreground"
+                        />
+                    </div>
+
+                    <div class="flex-1 space-y-1.5">
+                        <input
+                            id="logo_file"
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            class="block w-full cursor-pointer text-xs text-muted-foreground file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-border file:bg-secondary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-secondary-foreground hover:file:bg-secondary/80"
+                            @change="onFileChange"
+                        />
+                        <p class="text-[11px] text-muted-foreground">
+                            Formatos suportados: PNG, JPG ou WebP. Tamanho
+                            máximo: 2 MB (máx. 2048x2048 px).
+                        </p>
+                        <p
+                            v-if="fileSizeError"
+                            class="text-xs text-destructive"
+                        >
+                            {{ fileSizeError }}
+                        </p>
+                        <p
+                            v-if="form.errors.logo"
+                            class="text-xs text-destructive"
+                        >
+                            {{ form.errors.logo }}
+                        </p>
+                    </div>
+                </div>
             </div>
 
             <div

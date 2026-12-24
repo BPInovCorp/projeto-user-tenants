@@ -6,17 +6,23 @@ import {
     Check,
     Clock,
     Infinity as InfinityIcon,
+    Lock,
     ShieldCheck,
-    Sparkles,
     Users,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import type { BillingPlanItem } from '@/types';
 
-const props = defineProps<{
-    plan: BillingPlanItem;
-    isOwner: boolean;
-}>();
+const props = withDefaults(
+    defineProps<{
+        plan: BillingPlanItem;
+        isOwner: boolean;
+        isSubscriptionCanceled?: boolean;
+    }>(),
+    {
+        isSubscriptionCanceled: false,
+    },
+);
 
 const emit = defineEmits<{
     (e: 'upgrade', plan: BillingPlanItem): void;
@@ -165,6 +171,17 @@ const cardBorderClass = computed(() => {
                 >
                     <Clock class="mr-1 size-3.5" />
                     Transição Agendada
+                </Button>
+            </div>
+
+            <div v-else-if="props.isSubscriptionCanceled">
+                <Button
+                    disabled
+                    variant="outline"
+                    class="w-full gap-1.5 text-xs text-muted-foreground"
+                >
+                    <Lock class="size-3.5" />
+                    <span>Subscrição Cancelada</span>
                 </Button>
             </div>
 

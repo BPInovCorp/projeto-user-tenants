@@ -36,26 +36,44 @@ const isLimitReached = computed(() => {
 
 const progressClass = computed(() => {
     if (unlimited.value) {
-        return 'w-full bg-emerald-500/80';
+        return 'w-full bg-emerald-500';
     }
 
     if (percentage.value >= 100) {
         return 'w-full bg-destructive';
     }
+    if (percentage.value >= 90) {
+        return 'w-11/12 bg-amber-500';
+    }
     if (percentage.value >= 80) {
         return 'w-4/5 bg-amber-500';
     }
+    if (percentage.value >= 70) {
+        return 'w-8/12 bg-emerald-500';
+    }
     if (percentage.value >= 60) {
-        return 'w-3/5 bg-primary';
+        return 'w-3/5 bg-emerald-500';
+    }
+    if (percentage.value >= 50) {
+        return 'w-1/2 bg-emerald-500';
     }
     if (percentage.value >= 40) {
-        return 'w-2/5 bg-primary';
+        return 'w-2/5 bg-emerald-500';
+    }
+    if (percentage.value >= 30) {
+        return 'w-4/12 bg-emerald-500';
     }
     if (percentage.value >= 20) {
-        return 'w-1/5 bg-primary';
+        return 'w-1/5 bg-emerald-500';
+    }
+    if (percentage.value >= 10) {
+        return 'w-2/12 bg-emerald-500';
+    }
+    if (percentage.value > 0) {
+        return 'w-1/12 bg-emerald-500';
     }
 
-    return 'w-0 bg-primary';
+    return 'w-0 bg-emerald-500';
 });
 </script>
 

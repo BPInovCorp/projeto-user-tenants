@@ -6,7 +6,6 @@ import {
     Building2,
     Lock,
     Plus,
-    Shield,
     ShieldCheck,
     Users,
 } from '@lucide/vue';
@@ -184,11 +183,26 @@ function submitMember(): void {
                     <select
                         id="role"
                         v-model="form.role"
-                        class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                        class="flex h-9 w-full rounded-md border border-input bg-neutral-900 px-3 py-1 text-sm text-neutral-100 shadow-xs transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none dark:bg-neutral-900 dark:text-neutral-100"
                     >
-                        <option value="member">Membro</option>
-                        <option value="admin">Administrador</option>
-                        <option value="viewer">Visualizador</option>
+                        <option
+                            value="member"
+                            class="bg-neutral-900 text-neutral-100"
+                        >
+                            Membro
+                        </option>
+                        <option
+                            value="admin"
+                            class="bg-neutral-900 text-neutral-100"
+                        >
+                            Administrador
+                        </option>
+                        <option
+                            value="viewer"
+                            class="bg-neutral-900 text-neutral-100"
+                        >
+                            Visualizador
+                        </option>
                     </select>
                 </div>
 

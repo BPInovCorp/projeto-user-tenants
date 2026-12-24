@@ -28,12 +28,13 @@ class TenantMemberController extends Controller
         protected CompleteChecklistItemAction $completeChecklistItemAction,
     ) {}
 
-    public function index(Request $request): InertiaResponse
+    public function index(Request $request): InertiaResponse|RedirectResponse
     {
         $tenant = $this->tenantContext->get();
 
         if (! $tenant instanceof Tenant) {
-            abort(404, 'Nenhum tenant ativo selecionado.');
+            return redirect()->route('tenants.index')
+                ->with('error', 'Crie ou selecione um tenant ativo antes de continuar.');
         }
 
         $user = $request->user();
